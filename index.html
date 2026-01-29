@@ -99,7 +99,7 @@
         </div>
         <div class="nav-item active" onclick="showView('items')"><i class="fas fa-gamepad"></i> Items</div>
         <div class="nav-item" onclick="showView('sliders')"><i class="fas fa-images"></i> Sliders</div>
-        <div class="nav-item" onclick="showView('keys')"><i class="fas fa-key"></i> Key Pages</div>
+        <!-- Key Pages Removed -->
         <div class="nav-item" onclick="showView('users')"><i class="fas fa-users"></i> Users</div>
         <div class="nav-item" onclick="showView('custom')"><i class="fas fa-paper-plane"></i> Requests</div>
         <div class="nav-item" onclick="logout()" style="margin-top:auto; color:var(--danger);"><i class="fas fa-sign-out-alt"></i> Logout</div>
@@ -149,26 +149,7 @@
             </div>
         </div>
 
-        <!-- 3. KEY PAGES VIEW -->
-        <div id="view-keys" class="hidden">
-            <div class="header">
-                <div class="page-title">Key Pages</div>
-                <button class="btn-primary" onclick="openKeyModal()">+ Create Page</button>
-            </div>
-            <div class="card">
-                <p style="font-size:13px; color:#64748b; background:#f1f5f9; padding:10px; border-radius:8px; margin-bottom:15px;">
-                    <i class="fas fa-info-circle"></i> Use this link format: <b>your-site.com?page=SLUG_NAME</b>
-                </p>
-                <div style="overflow-x:auto;">
-                    <table>
-                        <thead><tr><th>Slug</th><th>App Name</th><th>Type</th><th>Actions</th></tr></thead>
-                        <tbody id="keys-table"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- 4. USERS VIEW -->
+        <!-- 3. USERS VIEW -->
         <div id="view-users" class="hidden">
             <div class="header"><div class="page-title">Users</div></div>
             <div class="card">
@@ -181,7 +162,7 @@
             </div>
         </div>
 
-        <!-- 5. REQUESTS VIEW -->
+        <!-- 4. REQUESTS VIEW -->
         <div id="view-custom" class="hidden">
             <div class="header"><div class="page-title">Requests</div></div>
             <div class="card">
@@ -207,7 +188,11 @@
                 <div class="form-group" style="flex:1;"><label>Version</label><input id="i-ver" class="form-control" placeholder="v1.0"></div>
                 <div class="form-group" style="flex:1;"><label>Owner</label><input id="i-owner" class="form-control" placeholder="Admin"></div>
             </div>
-            <div class="form-group"><label>Thumbnail URL</label><input id="i-thumb" class="form-control"></div>
+            
+            <!-- 16:9 Image Input Preserved -->
+            <div class="form-group"><label>Thumbnail URL (Square)</label><input id="i-thumb" class="form-control"></div>
+            <div class="form-group"><label>16:9 Banner URL (Big Image)</label><input id="i-banner" class="form-control" placeholder="https://..."></div>
+            
             <div class="form-group"><label>Description</label><textarea id="i-desc" class="form-control"></textarea></div>
             <div class="form-group"><label>Premium Link (Optional)</label><input id="i-prem" class="form-control"></div>
             
@@ -222,42 +207,6 @@
             <button onclick="addBtnRow()" style="background:#e2e8f0; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:12px; margin-bottom:20px; width:100%;">+ Add Another Button</button>
 
             <button class="btn-primary" style="width:100%;" onclick="saveItem()">Save Item</button>
-        </div>
-    </div>
-
-    <!-- MODAL: KEY PAGE -->
-    <div id="key-modal" class="modal">
-        <div class="modal-content">
-            <span class="close-modal" onclick="closeModal('key-modal')">&times;</span>
-            <h3 style="margin-bottom:20px; color:var(--primary);">Key Page</h3>
-            <input type="hidden" id="key-edit-id">
-            
-            <div class="form-group"><label>Page Slug (Unique ID)</label><input id="k-slug" class="form-control" placeholder="e.g. free_fire_hack"></div>
-            <div class="form-group"><label>App Name</label><input id="k-name" class="form-control"></div>
-            <div class="form-group"><label>App Logo URL</label><input id="k-logo" class="form-control"></div>
-            <div class="form-group"><label>Version</label><input id="k-ver" class="form-control" placeholder="1.0"></div>
-            
-            <div style="background:#f0fdf4; padding:15px; border:1px dashed #22c55e; border-radius:10px; margin-bottom:15px;">
-                <label style="color:#15803d;">Page Logic (Fill One)</label>
-                <div class="form-group" style="margin-bottom:10px;">
-                    <label>Option A: Password (Sheet ID)</label>
-                    <input id="k-sheet" class="form-control" placeholder="Google Sheet ID">
-                </div>
-                <div class="form-group" style="margin-bottom:0;">
-                    <label>Option B: Direct Download</label>
-                    <input id="k-dl" class="form-control" placeholder="Direct Link">
-                </div>
-            </div>
-
-            <div class="form-group"><label>Smart Link (Ad)</label><input id="k-smart" class="form-control"></div>
-            <div class="form-group"><label>Click Target</label><input id="k-clicks" type="number" class="form-control" value="3"></div>
-            
-            <div style="display:flex; gap:10px;">
-                <div class="form-group" style="flex:1;"><label>YouTube</label><input id="k-yt" class="form-control"></div>
-                <div class="form-group" style="flex:1;"><label>Telegram</label><input id="k-tg" class="form-control"></div>
-            </div>
-
-            <button class="btn-primary" style="width:100%;" onclick="saveKeyPage()">Save Page</button>
         </div>
     </div>
 
@@ -281,7 +230,6 @@
         // --- AUTH ---
         auth.onAuthStateChanged(user => {
             if(user) {
-                // IMPORTANT: For first time, just allow access. In production, check role.
                 document.getElementById('login-screen').style.display = 'none';
                 loadItems();
             } else {
@@ -310,7 +258,6 @@
 
             if(id === 'items') loadItems();
             if(id === 'sliders') loadSliders();
-            if(id === 'keys') loadKeys();
             if(id === 'users') loadUsers();
             if(id === 'custom') loadCustom();
         }
@@ -350,6 +297,10 @@
                     document.getElementById('i-ver').value = d.version;
                     document.getElementById('i-owner').value = d.owner;
                     document.getElementById('i-thumb').value = d.thumb;
+                    
+                    // Load 16:9 Banner
+                    document.getElementById('i-banner').value = d.image_16_9 || ''; 
+                    
                     document.getElementById('i-desc').value = d.description;
                     document.getElementById('i-prem').value = d.premiumLink;
                     document.getElementById('i-smart').value = d.smart_link || '';
@@ -393,6 +344,10 @@
                 version: document.getElementById('i-ver').value,
                 owner: document.getElementById('i-owner').value,
                 thumb: document.getElementById('i-thumb').value,
+                
+                // Save 16:9 Banner
+                image_16_9: document.getElementById('i-banner').value,
+                
                 description: document.getElementById('i-desc').value,
                 premiumLink: document.getElementById('i-prem').value,
                 smart_link: document.getElementById('i-smart').value,
@@ -432,68 +387,7 @@
             document.getElementById('slide-url').value = '';
         }
 
-        // --- 3. KEY PAGES ---
-        function loadKeys() {
-            db.collection('key_pages').onSnapshot(snap => {
-                let html = '';
-                snap.forEach(doc => {
-                    const d = doc.data();
-                    html += `<tr>
-                        <td><span style="font-family:monospace; color:var(--primary);">${d.page_slug}</span></td>
-                        <td>${d.app_name}</td>
-                        <td>${d.sheet_id ? 'Password' : 'Direct DL'}</td>
-                        <td>
-                            <button class="action-btn btn-edit" onclick="openKeyModal('${doc.id}')"><i class="fas fa-edit"></i></button>
-                            <button class="action-btn btn-del" onclick="deleteDoc('key_pages','${doc.id}')"><i class="fas fa-trash"></i></button>
-                        </td>
-                    </tr>`;
-                });
-                document.getElementById('keys-table').innerHTML = html;
-            });
-        }
-        function openKeyModal(id=null) {
-            document.getElementById('key-modal').style.display = 'flex';
-            if(id) {
-                db.collection('key_pages').doc(id).get().then(doc => {
-                    const d = doc.data();
-                    document.getElementById('key-edit-id').value = id;
-                    document.getElementById('k-slug').value = d.page_slug;
-                    document.getElementById('k-name').value = d.app_name;
-                    document.getElementById('k-logo').value = d.app_logo;
-                    document.getElementById('k-ver').value = d.app_version;
-                    document.getElementById('k-sheet').value = d.sheet_id || '';
-                    document.getElementById('k-dl').value = d.download_link || '';
-                    document.getElementById('k-smart').value = d.smart_link || '';
-                    document.getElementById('k-clicks').value = d.click_target || 3;
-                    document.getElementById('k-yt').value = d.youtube_link;
-                    document.getElementById('k-tg').value = d.telegram_link;
-                });
-            } else {
-                document.getElementById('key-edit-id').value = '';
-                document.querySelectorAll('#key-modal input').forEach(i => i.value = '');
-            }
-        }
-        async function saveKeyPage() {
-            const id = document.getElementById('key-edit-id').value;
-            const data = {
-                page_slug: document.getElementById('k-slug').value,
-                app_name: document.getElementById('k-name').value,
-                app_logo: document.getElementById('k-logo').value,
-                app_version: document.getElementById('k-ver').value,
-                sheet_id: document.getElementById('k-sheet').value,
-                download_link: document.getElementById('k-dl').value,
-                smart_link: document.getElementById('k-smart').value,
-                click_target: document.getElementById('k-clicks').value,
-                youtube_link: document.getElementById('k-yt').value,
-                telegram_link: document.getElementById('k-tg').value
-            };
-            if(id) await db.collection('key_pages').doc(id).update(data);
-            else await db.collection('key_pages').add(data);
-            closeModal('key-modal');
-            Swal.fire('Success', 'Page Saved!', 'success');
-        }
-
-        // --- 4. OTHER UTILS ---
+        // --- 3. OTHER UTILS ---
         function loadUsers() {
             db.collection('users').get().then(snap => {
                 let html = '';
@@ -521,11 +415,9 @@
         }
         async function deleteDoc(col, id) {
             if(await Swal.fire({title:'Delete?', icon:'warning', showCancelButton:true, confirmButtonText:'Yes'})) {
-                if(col==='items' || col==='sliders' || col==='key_pages') {
-                    // For real-time collections, no need to reload manually
+                if(col==='items' || col==='sliders') {
                     await db.collection(col).doc(id).delete();
                 } else {
-                    // For static loads
                     await db.collection(col).doc(id).delete();
                     if(col==='custom_submissions') loadCustom();
                 }
