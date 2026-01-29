@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sagor Hub - Admin Panel</title>
+    
+    <!-- Icons & Fonts -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Firebase SDK (Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root { --primary: #4f46e5; --dark: #0f172a; --light: #f1f5f9; --white: #ffffff; --danger: #ef4444; }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+        body { background: var(--light); display: flex; height: 100vh; overflow: hidden; color: var(--dark); }
+
+        /* Login Screen */
+        #login-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--light); z-index: 9999; display: flex; justify-content: center; align-items: center; }
+        .login-card { background: var(--white); padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); width: 100%; max-width: 400px; text-align: center; }
+        .login-card input { width: 100%; padding: 15px; margin: 10px 0; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; background: #f8fafc; }
+        
+        /* Sidebar */
+        .sidebar { width: 260px; background: var(--white); height: 100%; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; padding: 25px; transition: 0.3s; z-index: 100; }
+        .brand { font-size: 22px; font-weight: 800; color: var(--primary); margin-bottom: 40px; display: flex; align-items: center; gap: 10px; }
+        .nav-item { padding: 14px 15px; border-radius: 12px; color: #64748b; cursor: pointer; margin-bottom: 8px; transition: 0.2s; display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; }
+        .nav-item:hover, .nav-item.active { background: #eef2ff; color: var(--primary); }
+        
+        /* Main Content */
+        .main-content { flex: 1; overflow-y: auto; padding: 30px; position: relative; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .page-title { font-size: 26px; font-weight: 700; color: var(--dark); }
+        
+        /* Cards & Tables */
+        .card { background: var(--white); border-radius: 16px; padding: 25px; box-shadow: 0 4px 20px -5px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #f1f5f9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; padding: 15px; color: #94a3b8; font-size: 12px; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; font-weight: 600; }
+        td { padding: 15px; border-bottom: 1px solid #f1f5f9; font-size: 14px; vertical-align: middle; }
+        .thumb-img { width: 45px; height: 45px; border-radius: 8px; object-fit: cover; background: #f1f5f9; }
+        
+        /* Buttons */
+        .btn-primary { background: var(--primary); color: white; padding: 12px 25px; border-radius: 10px; border: none; cursor: pointer; font-weight: 600; font-size: 14px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); transition: 0.2s; }
+        .btn-primary:hover { transform: translateY(-2px); }
+        .action-btn { padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-size: 12px; margin-right: 5px; font-weight: 600; }
+        .btn-edit { background: #eef2ff; color: var(--primary); }
+        .btn-del { background: #fef2f2; color: var(--danger); }
+
+        /* Form Inputs */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; margin-bottom: 6px; color: #64748b; font-weight: 600; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; font-size: 14px; transition: 0.2s; }
+        .form-control:focus { border-color: var(--primary); }
+        textarea.form-control { height: 80px; resize: none; }
+        
+        /* Modal */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 2000; display: none; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 20px; width: 500px; max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .close-modal { float: right; cursor: pointer; font-size: 24px; color: #94a3b8; }
+
+        /* Dynamic Buttons */
+        .btn-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .hidden { display: none !important; }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -260px; }
+            .sidebar.open { left: 0; box-shadow: 5px 0 20px rgba(0,0,0,0.1); }
+            .mobile-menu { display: block; font-size: 24px; cursor: pointer; margin-right: 15px; }
+            .main-content { padding: 15px; }
+        }
+        @media (min-width: 769px) { .mobile-menu { display: none; } }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="login-card">
+            <h2 style="color:var(--primary); margin-bottom:5px;">Admin Panel</h2>
+            <p style="color:#64748b; margin-bottom:20px;">Login to manage Sagor Hub</p>
+            <input type="email" id="adm-email" placeholder="Admin Email">
+            <input type="password" id="adm-pass" placeholder="Password">
+            <button class="btn-primary" onclick="adminLogin()" style="width:100%; margin-top:10px;">Secure Login</button>
+        </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="mySidebar">
+        <div class="brand">
+            <i class="fas fa-layer-group"></i> SAGOR HUB
+        </div>
+        <div class="nav-item active" onclick="showView('items')"><i class="fas fa-gamepad"></i> Items</div>
+        <div class="nav-item" onclick="showView('sliders')"><i class="fas fa-images"></i> Sliders</div>
+        <div class="nav-item" onclick="showView('keys')"><i class="fas fa-key"></i> Key Pages</div>
+        <div class="nav-item" onclick="showView('users')"><i class="fas fa-users"></i> Users</div>
+        <div class="nav-item" onclick="showView('custom')"><i class="fas fa-paper-plane"></i> Requests</div>
+        <div class="nav-item" onclick="logout()" style="margin-top:auto; color:var(--danger);"><i class="fas fa-sign-out-alt"></i> Logout</div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <!-- Header for Mobile -->
+        <div style="display:flex; align-items:center; margin-bottom:20px;">
+            <i class="fas fa-bars mobile-menu" onclick="document.getElementById('mySidebar').classList.toggle('open')"></i>
+        </div>
+        
+        <!-- 1. ITEMS VIEW -->
+        <div id="view-items">
+            <div class="header">
+                <div class="page-title">Items</div>
+                <button class="btn-primary" onclick="openItemModal()">+ Add New</button>
+            </div>
+            <div class="card">
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Thumb</th><th>Title</th><th>Ver</th><th>Actions</th></tr></thead>
+                        <tbody id="items-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. SLIDERS VIEW -->
+        <div id="view-sliders" class="hidden">
+            <div class="header"><div class="page-title">Sliders</div></div>
+            <div class="card">
+                <div class="form-group">
+                    <label>Add New Slider</label>
+                    <div style="display:flex; gap:10px;">
+                        <input id="slide-url" class="form-control" placeholder="Image URL">
+                        <input id="slide-link" class="form-control" placeholder="Target Link (Optional)">
+                        <button class="btn-primary" onclick="addSlider()">Add</button>
+                    </div>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Preview</th><th>Link</th><th>Action</th></tr></thead>
+                        <tbody id="slider-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. KEY PAGES VIEW -->
+        <div id="view-keys" class="hidden">
+            <div class="header">
+                <div class="page-title">Key Pages</div>
+                <button class="btn-primary" onclick="openKeyModal()">+ Create Page</button>
+            </div>
+            <div class="card">
+                <p style="font-size:13px; color:#64748b; background:#f1f5f9; padding:10px; border-radius:8px; margin-bottom:15px;">
+                    <i class="fas fa-info-circle"></i> Use this link format: <b>your-site.com?page=SLUG_NAME</b>
+                </p>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Slug</th><th>App Name</th><th>Type</th><th>Actions</th></tr></thead>
+                        <tbody id="keys-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. USERS VIEW -->
+        <div id="view-users" class="hidden">
+            <div class="header"><div class="page-title">Users</div></div>
+            <div class="card">
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Name/Email</th><th>Role</th><th>Platform</th></tr></thead>
+                        <tbody id="users-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. REQUESTS VIEW -->
+        <div id="view-custom" class="hidden">
+            <div class="header"><div class="page-title">Requests</div></div>
+            <div class="card">
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Photo</th><th>Name</th><th>Country</th><th>Action</th></tr></thead>
+                        <tbody id="custom-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD/EDIT ITEM -->
+    <div id="item-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('item-modal')">&times;</span>
+            <h3 id="modal-title" style="margin-bottom:20px; color:var(--primary);">Add Item</h3>
+            <input type="hidden" id="edit-id">
+            
+            <div class="form-group"><label>Title</label><input id="i-title" class="form-control"></div>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1;"><label>Version</label><input id="i-ver" class="form-control" placeholder="v1.0"></div>
+                <div class="form-group" style="flex:1;"><label>Owner</label><input id="i-owner" class="form-control" placeholder="Admin"></div>
+            </div>
+            <div class="form-group"><label>Thumbnail URL</label><input id="i-thumb" class="form-control"></div>
+            <div class="form-group"><label>Description</label><textarea id="i-desc" class="form-control"></textarea></div>
+            <div class="form-group"><label>Premium Link (Optional)</label><input id="i-prem" class="form-control"></div>
+            
+            <div style="background:#f0f9ff; padding:15px; border-radius:10px; margin-bottom:15px; border:1px dashed #0ea5e9;">
+                <label style="color:#0369a1;"><i class="fas fa-link"></i> Smart Link (Ads)</label>
+                <input id="i-smart" class="form-control" placeholder="Ad Link (e.g. direct-link.com)" style="margin-bottom:5px;">
+                <input id="i-limit" type="number" class="form-control" placeholder="Clicks before download (Default: 3)">
+            </div>
+
+            <label>Download Buttons</label>
+            <div id="btn-container"></div>
+            <button onclick="addBtnRow()" style="background:#e2e8f0; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:12px; margin-bottom:20px; width:100%;">+ Add Another Button</button>
+
+            <button class="btn-primary" style="width:100%;" onclick="saveItem()">Save Item</button>
+        </div>
+    </div>
+
+    <!-- MODAL: KEY PAGE -->
+    <div id="key-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('key-modal')">&times;</span>
+            <h3 style="margin-bottom:20px; color:var(--primary);">Key Page</h3>
+            <input type="hidden" id="key-edit-id">
+            
+            <div class="form-group"><label>Page Slug (Unique ID)</label><input id="k-slug" class="form-control" placeholder="e.g. free_fire_hack"></div>
+            <div class="form-group"><label>App Name</label><input id="k-name" class="form-control"></div>
+            <div class="form-group"><label>App Logo URL</label><input id="k-logo" class="form-control"></div>
+            <div class="form-group"><label>Version</label><input id="k-ver" class="form-control" placeholder="1.0"></div>
+            
+            <div style="background:#f0fdf4; padding:15px; border:1px dashed #22c55e; border-radius:10px; margin-bottom:15px;">
+                <label style="color:#15803d;">Page Logic (Fill One)</label>
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label>Option A: Password (Sheet ID)</label>
+                    <input id="k-sheet" class="form-control" placeholder="Google Sheet ID">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>Option B: Direct Download</label>
+                    <input id="k-dl" class="form-control" placeholder="Direct Link">
+                </div>
+            </div>
+
+            <div class="form-group"><label>Smart Link (Ad)</label><input id="k-smart" class="form-control"></div>
+            <div class="form-group"><label>Click Target</label><input id="k-clicks" type="number" class="form-control" value="3"></div>
+            
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1;"><label>YouTube</label><input id="k-yt" class="form-control"></div>
+                <div class="form-group" style="flex:1;"><label>Telegram</label><input id="k-tg" class="form-control"></div>
+            </div>
+
+            <button class="btn-primary" style="width:100%;" onclick="saveKeyPage()">Save Page</button>
+        </div>
+    </div>
+
+    <script>
+        // --- FIREBASE CONFIG ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyAsw-zK0thQk-eXc5PeyIv99bTvrmoLvrQ",
+            authDomain: "topup-store-28b23.firebaseapp.com",
+            databaseURL: "https://topup-store-28b23-default-rtdb.firebaseio.com",
+            projectId: "topup-store-28b23",
+            storageBucket: "topup-store-28b23.firebasestorage.app",
+            messagingSenderId: "869779143511",
+            appId: "1:869779143511:web:222f95922961a9cf8a1c12",
+            measurementId: "G-ZWTEG3NQEL"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // --- AUTH ---
+        auth.onAuthStateChanged(user => {
+            if(user) {
+                // IMPORTANT: For first time, just allow access. In production, check role.
+                document.getElementById('login-screen').style.display = 'none';
+                loadItems();
+            } else {
+                document.getElementById('login-screen').style.display = 'flex';
+            }
+        });
+
+        function adminLogin() {
+            const e = document.getElementById('adm-email').value;
+            const p = document.getElementById('adm-pass').value;
+            auth.signInWithEmailAndPassword(e, p)
+                .then(() => Swal.fire({icon:'success', title:'Welcome Admin', timer:1500, showConfirmButton:false}))
+                .catch(err => Swal.fire('Error', err.message, 'error'));
+        }
+        function logout() { auth.signOut(); }
+
+        // --- NAV ---
+        function showView(id) {
+            document.querySelectorAll('.main-content > div').forEach(d => d.classList.add('hidden'));
+            document.getElementById('view-' + id).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            // Mobile menu close
+            document.getElementById('mySidebar').classList.remove('open');
+
+            if(id === 'items') loadItems();
+            if(id === 'sliders') loadSliders();
+            if(id === 'keys') loadKeys();
+            if(id === 'users') loadUsers();
+            if(id === 'custom') loadCustom();
+        }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // --- 1. ITEM MANAGER ---
+        function loadItems() {
+            db.collection('items').orderBy('created_at', 'desc').onSnapshot(snap => {
+                let html = '';
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    html += `<tr>
+                        <td><img src="${d.thumb}" class="thumb-img"></td>
+                        <td><div style="font-weight:600;">${d.title}</div></td>
+                        <td><span style="background:#f1f5f9; padding:2px 8px; border-radius:4px; font-size:12px;">${d.version || '1.0'}</span></td>
+                        <td>
+                            <button class="action-btn btn-edit" onclick="openItemModal('${doc.id}')"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn btn-del" onclick="deleteDoc('items','${doc.id}')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+                document.getElementById('items-table').innerHTML = html;
+            });
+        }
+
+        function openItemModal(id = null) {
+            document.getElementById('item-modal').style.display = 'flex';
+            document.getElementById('btn-container').innerHTML = '';
+            
+            if(id) {
+                // Edit
+                db.collection('items').doc(id).get().then(doc => {
+                    const d = doc.data();
+                    document.getElementById('edit-id').value = id;
+                    document.getElementById('modal-title').innerText = "Edit Item";
+                    document.getElementById('i-title').value = d.title;
+                    document.getElementById('i-ver').value = d.version;
+                    document.getElementById('i-owner').value = d.owner;
+                    document.getElementById('i-thumb').value = d.thumb;
+                    document.getElementById('i-desc').value = d.description;
+                    document.getElementById('i-prem').value = d.premiumLink;
+                    document.getElementById('i-smart').value = d.smart_link || '';
+                    document.getElementById('i-limit').value = d.click_limit || 3;
+
+                    let btns = d.buttons || [];
+                    if(typeof btns === 'string') try{ btns = JSON.parse(btns) }catch(e){ btns=[] }
+                    btns.forEach(b => addBtnRow(b.label, b.link));
+                });
+            } else {
+                // Add
+                document.getElementById('edit-id').value = '';
+                document.getElementById('modal-title').innerText = "Add New Item";
+                document.querySelectorAll('#item-modal input, #item-modal textarea').forEach(i => i.value = '');
+                addBtnRow();
+            }
+        }
+
+        function addBtnRow(lbl='', lnk='') {
+            const div = document.createElement('div');
+            div.className = 'btn-row';
+            div.innerHTML = `
+                <input class="form-control btn-lbl" placeholder="Button Label" value="${lbl}">
+                <input class="form-control btn-lnk" placeholder="Download Link" value="${lnk}">
+                <button onclick="this.parentElement.remove()" style="background:#fee2e2; color:#ef4444; border:none; width:35px; height:35px; border-radius:8px; cursor:pointer;"><i class="fas fa-trash"></i></button>
+            `;
+            document.getElementById('btn-container').appendChild(div);
+        }
+
+        async function saveItem() {
+            const id = document.getElementById('edit-id').value;
+            const buttons = [];
+            document.querySelectorAll('.btn-row').forEach(row => {
+                const l = row.querySelector('.btn-lbl').value;
+                const u = row.querySelector('.btn-lnk').value;
+                if(l && u) buttons.push({ label: l, link: u });
+            });
+
+            const data = {
+                title: document.getElementById('i-title').value,
+                version: document.getElementById('i-ver').value,
+                owner: document.getElementById('i-owner').value,
+                thumb: document.getElementById('i-thumb').value,
+                description: document.getElementById('i-desc').value,
+                premiumLink: document.getElementById('i-prem').value,
+                smart_link: document.getElementById('i-smart').value,
+                click_limit: document.getElementById('i-limit').value,
+                buttons: buttons,
+                created_at: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            try {
+                if(id) await db.collection('items').doc(id).update(data);
+                else await db.collection('items').add(data);
+                closeModal('item-modal');
+                Swal.fire('Success', 'Item Saved!', 'success');
+            } catch(e) { Swal.fire('Error', e.message, 'error'); }
+        }
+
+        // --- 2. SLIDERS ---
+        function loadSliders() {
+            db.collection('sliders').onSnapshot(snap => {
+                let html = '';
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    html += `<tr>
+                        <td><img src="${d.img}" style="width:100px; height:50px; object-fit:cover; border-radius:8px;"></td>
+                        <td>${d.link || 'No Link'}</td>
+                        <td><button class="action-btn btn-del" onclick="deleteDoc('sliders','${doc.id}')"><i class="fas fa-trash"></i></button></td>
+                    </tr>`;
+                });
+                document.getElementById('slider-table').innerHTML = html;
+            });
+        }
+        function addSlider() {
+            const img = document.getElementById('slide-url').value;
+            const link = document.getElementById('slide-link').value;
+            if(!img) return;
+            db.collection('sliders').add({ img, link });
+            document.getElementById('slide-url').value = '';
+        }
+
+        // --- 3. KEY PAGES ---
+        function loadKeys() {
+            db.collection('key_pages').onSnapshot(snap => {
+                let html = '';
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    html += `<tr>
+                        <td><span style="font-family:monospace; color:var(--primary);">${d.page_slug}</span></td>
+                        <td>${d.app_name}</td>
+                        <td>${d.sheet_id ? 'Password' : 'Direct DL'}</td>
+                        <td>
+                            <button class="action-btn btn-edit" onclick="openKeyModal('${doc.id}')"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn btn-del" onclick="deleteDoc('key_pages','${doc.id}')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+                document.getElementById('keys-table').innerHTML = html;
+            });
+        }
+        function openKeyModal(id=null) {
+            document.getElementById('key-modal').style.display = 'flex';
+            if(id) {
+                db.collection('key_pages').doc(id).get().then(doc => {
+                    const d = doc.data();
+                    document.getElementById('key-edit-id').value = id;
+                    document.getElementById('k-slug').value = d.page_slug;
+                    document.getElementById('k-name').value = d.app_name;
+                    document.getElementById('k-logo').value = d.app_logo;
+                    document.getElementById('k-ver').value = d.app_version;
+                    document.getElementById('k-sheet').value = d.sheet_id || '';
+                    document.getElementById('k-dl').value = d.download_link || '';
+                    document.getElementById('k-smart').value = d.smart_link || '';
+                    document.getElementById('k-clicks').value = d.click_target || 3;
+                    document.getElementById('k-yt').value = d.youtube_link;
+                    document.getElementById('k-tg').value = d.telegram_link;
+                });
+            } else {
+                document.getElementById('key-edit-id').value = '';
+                document.querySelectorAll('#key-modal input').forEach(i => i.value = '');
+            }
+        }
+        async function saveKeyPage() {
+            const id = document.getElementById('key-edit-id').value;
+            const data = {
+                page_slug: document.getElementById('k-slug').value,
+                app_name: document.getElementById('k-name').value,
+                app_logo: document.getElementById('k-logo').value,
+                app_version: document.getElementById('k-ver').value,
+                sheet_id: document.getElementById('k-sheet').value,
+                download_link: document.getElementById('k-dl').value,
+                smart_link: document.getElementById('k-smart').value,
+                click_target: document.getElementById('k-clicks').value,
+                youtube_link: document.getElementById('k-yt').value,
+                telegram_link: document.getElementById('k-tg').value
+            };
+            if(id) await db.collection('key_pages').doc(id).update(data);
+            else await db.collection('key_pages').add(data);
+            closeModal('key-modal');
+            Swal.fire('Success', 'Page Saved!', 'success');
+        }
+
+        // --- 4. OTHER UTILS ---
+        function loadUsers() {
+            db.collection('users').get().then(snap => {
+                let html = '';
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    html += `<tr><td>${d.first_name || d.email} <br><small style="color:#94a3b8">${d.username||''}</small></td><td><span style="background:#eef2ff; color:var(--primary); padding:3px 8px; border-radius:5px; font-size:12px;">${d.role||'user'}</span></td><td>${d.platform||'web'}</td></tr>`;
+                });
+                document.getElementById('users-table').innerHTML = html;
+            });
+        }
+        function loadCustom() {
+            db.collection('custom_submissions').orderBy('created_at','desc').get().then(snap => {
+                let html = '';
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    html += `<tr>
+                        <td><a href="${d.photo_link}" target="_blank"><img src="${d.photo_link}" class="thumb-img"></a></td>
+                        <td>${d.user_name}</td>
+                        <td>${d.country}</td>
+                        <td><button class="action-btn btn-del" onclick="deleteDoc('custom_submissions','${doc.id}')"><i class="fas fa-trash"></i></button></td>
+                    </tr>`;
+                });
+                document.getElementById('custom-table').innerHTML = html;
+            });
+        }
+        async function deleteDoc(col, id) {
+            if(await Swal.fire({title:'Delete?', icon:'warning', showCancelButton:true, confirmButtonText:'Yes'})) {
+                if(col==='items' || col==='sliders' || col==='key_pages') {
+                    // For real-time collections, no need to reload manually
+                    await db.collection(col).doc(id).delete();
+                } else {
+                    // For static loads
+                    await db.collection(col).doc(id).delete();
+                    if(col==='custom_submissions') loadCustom();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
